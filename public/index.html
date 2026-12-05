@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>发布站 · 局域网视频 / 文章站</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236366f1'/><path d='M40 32l30 18-30 18z' fill='white'/></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="/">
+      <span class="logo-icon">▶</span>
+      <span class="logo-text">发布站</span>
+    </a>
+
+    <nav class="seg-tabs" id="segTabs">
+      <button data-seg="videos" class="active">视频</button>
+      <button data-seg="articles">文章</button>
+      <button data-seg="images">图片</button>
+    </nav>
+
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14"/></svg>
+      <input id="search" type="search" placeholder="搜索视频、简介、上传者…" autocomplete="off">
+    </div>
+
+    <nav class="sort-tabs" id="sortTabs">
+      <button data-sort="new" class="active">最新</button>
+      <button data-sort="hot">最热</button>
+    </nav>
+
+    <button id="btnNovelImport" class="btn-ghost" hidden title="选择一个小说文件夹批量导入，子文件夹识别为卷">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 6.5c-1.6-1.2-3.7-1.5-5.7-.9-.5.1-.8.6-.8 1.1v10.1c0 .7.7 1.2 1.4 1 1.7-.4 3.5-.1 5.1 1 1.6-1.1 3.4-1.4 5.1-1 .7.2 1.4-.3 1.4-1V6.7c0-.5-.3-1-.8-1.1-2-.6-4.1-.3-5.7.9zm0 2.1c1.2-.8 2.7-1.1 4.2-.9v8.5c-1.5-.2-3 .1-4.2.9V8.6zm-6.3-.9c1.5-.2 3 .1 4.2.9v8.5c-1.2-.8-2.7-1.1-4.2-.9V7.7z"/></svg>
+      <span>导入小说</span>
+    </button>
+
+    <button id="btnAdmin" class="btn-icon" title="管理员密钥" aria-label="管理员密钥">
+      <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
+    </button>
+
+    <button id="btnUpload" class="btn-primary">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M11 15V5.8l-3.6 3.6L6 8l6-6 6 6-1.4 1.4L13 5.8V15zM5 19v-2h14v2z"/></svg>
+      <span id="uploadLabel">上传视频</span>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="meta-row">
+    <span id="statsText"></span>
+    <button id="btnScan" class="link-btn" title="把 videos 里的视频、articles 里的 .md/.txt、images 里的图片导入站内">扫描导入本地文件</button>
+  </div>
+
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" hidden>
+    <div class="empty-icon" id="emptyIcon">🎬</div>
+    <div class="empty-title" id="emptyTitle">还没有视频</div>
+    <div class="empty-sub" id="emptySub">点击右上角「上传视频」，或把视频文件放进发布站文件夹后点「扫描导入」</div>
+  </div>
+</main>
+
+<!-- 播放器弹窗 -->
+<div id="playerModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="player-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div id="playerHost"></div>
+      <div class="player-info">
+        <h2 id="pvTitle"></h2>
+        <div class="player-meta" id="pvMeta"></div>
+        <p id="pvDesc" class="player-desc"></p>
+        <div id="pvEdit" class="pv-edit" hidden>
+          <label class="field"><span>标题</span><input id="editTitle" maxlength="100"></label>
+          <label class="field"><span>简介 / 文案</span><textarea id="editDesc" rows="3" maxlength="500" placeholder="给视频写点介绍…"></textarea></label>
+        </div>
+        <div class="player-actions">
+          <button id="pvEditBtn" class="btn-ghost" hidden>✏️ 编辑文案</button>
+          <a id="pvDownload" class="btn-ghost" download>下载原文件</a>
+          <button id="pvDelete" class="btn-danger" hidden>删除</button>
+        </div>
+        <div class="player-actions" id="pvEditActions" hidden>
+          <button id="btnEditCancel" class="btn-ghost">取消</button>
+          <button id="btnEditSave" class="btn-primary">保存修改</button>
+        </div>
+      </div>
+  </div>
+</div>
+
+<!-- 上传弹窗 -->
+<div id="uploadModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="upload-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <h2>上传视频</h2>
+
+    <div id="dropZone" class="dropzone">
+      <div class="dz-icon">⬆</div>
+      <div class="dz-text">把视频拖到这里，或<b>点击选择文件</b></div>
+      <div class="dz-sub">支持 mp4 / mov / webm / mkv 等，多个文件按顺序上传</div>
+      <input id="fileInput" type="file" accept="video/*,.mkv,.flv,.ts,.wmv,.avi" multiple hidden>
+    </div>
+
+    <div id="uploadForm" hidden>
+      <div class="file-chip" id="fileChip"></div>
+      <label class="field"><span>标题</span><input id="inTitle" maxlength="100" placeholder="给视频起个名字"></label>
+      <label class="field"><span>简介 <i>（可选）</i></span><textarea id="inDesc" rows="2" maxlength="500" placeholder="说点什么…"></textarea></label>
+    </div>
+
+    <label class="field"><span>我的昵称 <i>（用于标识上传者，保存在本机）</i></span><input id="inName" maxlength="30" placeholder="例如：小明"></label>
+
+    <div id="progressWrap" hidden>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="progress-text" id="progressText"></div>
+    </div>
+
+    <div class="upload-actions">
+      <button id="btnCancel" class="btn-ghost" hidden>取消</button>
+      <button id="btnDoUpload" class="btn-primary" disabled>开始上传</button>
+    </div>
+  </div>
+</div>
+
+<!-- 管理员验证弹窗 -->
+<div id="adminModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="admin-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <h2>🔑 管理员验证</h2>
+    <p class="admin-hint">密钥只在<b>启动网站的电脑</b>的终端窗口里显示。验证后可以删除、编辑任何人发布的视频。</p>
+    <label class="field"><span>管理员密钥</span><input id="inAdminKey" placeholder="输入 8 位密钥" autocomplete="off"></label>
+    <div class="upload-actions">
+      <button id="btnAdminExit" class="btn-ghost" hidden>退出管理员</button>
+      <button id="btnAdminOk" class="btn-primary">验证</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文章阅读弹窗 -->
+<div id="articleModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="article-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div class="article-head">
+      <h2 id="arTitle"></h2>
+      <div class="player-meta" id="arMeta"></div>
+    </div>
+    <div id="arContent" class="article-content"></div>
+    <div id="arEdit" hidden>
+      <label class="field"><span>标题</span><input id="arEditTitle" maxlength="100"></label>
+      <label class="field"><span>正文 <i>（支持简单 Markdown：# 标题、**加粗**、- 列表、> 引用、`代码`）</i></span><textarea id="arEditContent" rows="16"></textarea></label>
+      <div class="upload-actions">
+        <button id="arEditCancel" class="btn-ghost">取消</button>
+        <button id="arEditSave" class="btn-primary">保存修改</button>
+      </div>
+    </div>
+    <div class="player-actions" id="arActions">
+      <button id="arEditBtn" class="btn-ghost" hidden>✏️ 编辑文章</button>
+      <button id="arDelete" class="btn-danger" hidden>删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 小说详情弹窗 -->
+<div id="novelModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="article-box novel-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+
+    <div id="nvCatalog">
+      <div class="article-head">
+        <h2 id="nvTitle"></h2>
+        <div class="player-meta" id="nvMeta"></div>
+        <p id="nvDesc" class="player-desc" hidden></p>
+      </div>
+      <div class="player-actions" id="nvActions">
+        <button id="nvDelete" class="btn-danger" hidden>删除（管理员）</button>
+      </div>
+      <div id="nvVolumes" class="novel-toc"></div>
+    </div>
+
+    <div id="nvReader" hidden>
+      <div class="nv-reader-top">
+        <button id="nvBackToc" class="btn-ghost">← 目录</button>
+        <span id="nvChapterPos" class="nv-chapter-pos"></span>
+      </div>
+      <div class="article-head">
+        <h2 id="nvChapterTitle"></h2>
+        <div class="player-meta" id="nvChapterMeta"></div>
+      </div>
+      <div id="nvChapterContent" class="article-content"></div>
+      <div class="nv-reader-nav">
+        <button id="nvPrev" class="btn-ghost">← 上一章</button>
+        <button id="nvTocBtn" class="btn-ghost">目录</button>
+        <button id="nvNext" class="btn-ghost">下一章 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 发布文章弹窗 -->
+<div id="composeModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="compose-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <h2>发布文章</h2>
+    <label class="field"><span>标题</span><input id="inArtTitle" maxlength="100" placeholder="给文章起个标题"></label>
+    <label class="field"><span>正文 <i>（支持简单 Markdown：# 标题、**加粗**、- 列表、> 引用、`代码`）</i></span><textarea id="inArtContent" rows="14" placeholder="在这里写正文…"></textarea></label>
+    <div class="compose-tools">
+      <button id="btnArtImport" class="btn-ghost">📂 导入 .txt / .md 文件</button>
+      <input id="artFileInput" type="file" accept=".txt,.md,.markdown" hidden>
+      <span id="artImportName" class="art-import-name"></span>
+    </div>
+    <label class="field"><span>我的昵称 <i>（用于标识发布者，保存在本机）</i></span><input id="inArtName" maxlength="30" placeholder="例如：小明"></label>
+    <div class="upload-actions">
+      <button id="btnArtPublish" class="btn-primary">发布文章</button>
+    </div>
+  </div>
+</div>
+
+<!-- 图片查看弹窗 -->
+<div id="imageModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="image-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <div class="img-host"><img id="imgView" alt="" draggable="false"></div>
+    <div class="player-info">
+      <h2 id="ivTitle"></h2>
+      <div class="player-meta" id="ivMeta"></div>
+      <p id="ivDesc" class="player-desc"></p>
+      <div id="ivEdit" class="pv-edit" hidden>
+        <label class="field"><span>标题</span><input id="ivEditTitle" maxlength="100"></label>
+        <label class="field"><span>说明 <i>（可选）</i></span><textarea id="ivEditDesc" rows="2" maxlength="500" placeholder="给图片写点说明…"></textarea></label>
+      </div>
+      <div class="player-actions" id="ivActions">
+        <button id="ivEditBtn" class="btn-ghost" hidden>✏️ 编辑信息</button>
+        <a id="ivDownload" class="btn-ghost" download>下载原文件</a>
+        <button id="ivDelete" class="btn-danger" hidden>删除</button>
+      </div>
+      <div class="player-actions" id="ivEditActions" hidden>
+        <button id="ivEditCancel" class="btn-ghost">取消</button>
+        <button id="ivEditSave" class="btn-primary">保存修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 上传图片弹窗 -->
+<div id="imageUploadModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="upload-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <h2>上传图片</h2>
+
+    <div id="imgDropZone" class="dropzone">
+      <div class="dz-icon">🖼️</div>
+      <div class="dz-text">把图片拖到这里，或<b>点击选择文件</b></div>
+      <div class="dz-sub">支持 jpg / png / gif / webp 等，可多选批量上传</div>
+      <input id="imgFileInput" type="file" accept="image/*" multiple hidden>
+    </div>
+
+    <div id="imgUploadForm" hidden>
+      <div class="file-chip" id="imgFileChip"></div>
+      <label class="field" id="imgTitleField"><span>标题</span><input id="inImgTitle" maxlength="100" placeholder="给图片起个名字"></label>
+      <label class="field"><span>说明 <i>（可选，对本批图片都生效）</i></span><textarea id="inImgDesc" rows="2" maxlength="500" placeholder="说点什么…"></textarea></label>
+    </div>
+
+    <label class="field"><span>我的昵称 <i>（用于标识上传者，保存在本机）</i></span><input id="inImgName" maxlength="30" placeholder="例如：小明"></label>
+
+    <div id="imgProgressWrap" hidden>
+      <div class="progress"><div id="imgProgressBar"></div></div>
+      <div class="progress-text" id="imgProgressText"></div>
+    </div>
+
+    <div class="upload-actions">
+      <button id="btnImgCancel" class="btn-ghost" hidden>取消</button>
+      <button id="btnImgDoUpload" class="btn-primary" disabled>开始上传</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入小说文件夹弹窗 -->
+<div id="novelImportModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="upload-box">
+    <button class="modal-close" data-close aria-label="关闭">✕</button>
+    <h2>📚 导入小说文件夹</h2>
+
+    <div id="novelFolderDropZone" class="dropzone">
+      <div class="dz-icon">📚</div>
+      <div class="dz-text">点击<b>选择小说文件夹</b></div>
+      <div class="dz-sub">弹窗里直接选中整本小说的文件夹即可；子文件夹自动识别为「卷」，里面的 .md / .txt 就是章节</div>
+      <input id="novelFolderInput" type="file" webkitdirectory multiple hidden>
+    </div>
+
+    <div id="novelImportForm" hidden>
+      <div class="file-chip" id="novelImportChip"></div>
+      <label class="field"><span>小说名</span><input id="inNovelImportTitle" maxlength="80"></label>
+      <div id="novelImportSummary" class="novel-import-summary"></div>
+    </div>
+
+    <label class="field"><span>我的昵称 <i>（用于标识导入者，保存在本机）</i></span><input id="inNovelImportName" maxlength="30" placeholder="例如：小明"></label>
+
+    <div id="novelImportProgress" hidden>
+      <div class="progress"><div id="novelImportProgressBar"></div></div>
+      <div class="progress-text" id="novelImportProgressText"></div>
+    </div>
+
+    <div class="upload-actions">
+      <button id="btnNovelImportCancel" class="btn-ghost" hidden>取消</button>
+      <button id="btnNovelImportDo" class="btn-primary" disabled>开始导入</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
